@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+test-results/
+*.zip
+*.local
+.env
+.env.*
+!.env.example
+.agents/
+.aws/
+.codex/

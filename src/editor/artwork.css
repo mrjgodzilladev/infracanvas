@@ -1,0 +1,8 @@
+.diagram-node{--accent:#81aaff;--badge:#1e3966;cursor:grab}.diagram-node.sky{--accent:#6cdbf4;--badge:#163849}.diagram-node.purple{--accent:#c1a6ff;--badge:#33295a}.diagram-node.pink{--accent:#ffa4d6;--badge:#4a2449}
+.node-box{fill:var(--node,#131e38);stroke:var(--line,#334568);stroke-width:1.2}
+.diagram-node.selected .node-box{stroke:#4d91ff;stroke-width:2}.node-icon{fill:var(--badge)}
+.node-symbol{stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.node-title{fill:var(--text,#edf4ff);font:600 14px system-ui}.node-detail{fill:var(--muted,#9caccc);font:12px system-ui;pointer-events:none}
+.port{fill:var(--node,#131e38);stroke:#6797d4;stroke-width:1.5}.port[data-handle]{cursor:crosshair}.port[data-handle]:hover{fill:#79adff;stroke-width:5}
+.wire path{fill:none;stroke:#6497d7;stroke-width:1.4}.wire text,.zone text{fill:var(--muted,#9caccc);font:10px ui-monospace,monospace;letter-spacing:.4px;paint-order:stroke;stroke:var(--canvas,#0f1930);stroke-width:5;stroke-linejoin:round}
+.zone rect{fill:var(--zone,#13223e);fill-opacity:.65;stroke:#3d6093;stroke-dasharray:5 5}.wire,.zone{pointer-events:none}
