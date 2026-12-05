@@ -1,13 +1,18 @@
-import type {Project} from '../domain/model.ts';
+import {MAX_PROJECTS,MAX_REVISIONS,MAX_REVISION_BYTES,uid,type Project} from '../domain/model.ts';
 import {parseProject} from '../domain/validation.ts';
 export type Entry={id:string;revision:number;project:Project};
+export type Snapshot={id:string;date:string;project:Project};
+
 export class Conflict extends Error {
  constructor(){super('Este projeto mudou em outra aba. Exporte sua cópia ou duplique o projeto.');}
 }
 export function openStore():Promise<IDBDatabase>{
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open('infracanvas',1);
-  req.onupgradeneeded=()=>req.result.createObjectStore('projects',{keyPath:'id'});
+  const req=indexedDB.open('infracanvas',2);
+  req.onupgradeneeded=event=>{
+   if(event.oldVersion<1)req.result.createObjectStore('projects',{keyPath:'id'});
+   req.result.createObjectStore('snapshots');
+  };
   req.onerror=()=>reject(req.error);
   req.onblocked=()=>reject(new Error('Feche outras abas para atualizar o armazenamento.'));
   req.onsuccess=()=>{
@@ -33,18 +38,54 @@ export async function readProjects(db:IDBDatabase):Promise<{entries:Entry[];corr
  }
  return {entries,corrupt};
 }
-export function writeProject(db:IDBDatabase,id:string,expected:number,project:Project|null):Promise<number>{
+export function readSnapshots(db:IDBDatabase,id:string):Promise<Snapshot[]>{
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction('projects','readwrite');
+  const request=db.transaction('snapshots').objectStore('snapshots').get(id);
+  request.onsuccess=()=>resolve(request.result??[]);
+  request.onerror=()=>reject(request.error);
+ });
+}
+export function writeProject(db:IDBDatabase,id:string,expected:number,project:Project|null,checkpoint=false):Promise<number>{
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(project&&!checkpoint?'projects':['projects','snapshots'],'readwrite');
   const store=tx.objectStore('projects');
-  let conflict=false;
+  let failure:Error|undefined;
   const get=store.get(id);
   get.onsuccess=()=>{
-   if((get.result?.revision??0)!==expected){conflict=true;tx.abort();return;}
-   if(project)store.put({id,revision:expected+1,project});
-   else store.delete(id);
+   if((get.result?.revision??0)!==expected){failure=new Conflict();tx.abort();return;}
+   if(project){
+    const put=()=>store.put({id,revision:expected+1,project});
+    if(get.result)put();
+    else{
+     const count=store.count();
+     count.onsuccess=()=>{
+      if(count.result<MAX_PROJECTS)put();
+      else{failure=new Error('Limite de projetos locais atingido. Exporte um backup antes de liberar espaço.');tx.abort();}
+     };
+    }
+   }
+   else{
+    store.delete(id);
+    tx.objectStore('snapshots').delete(id);
+   }
+   if(checkpoint&&get.result){
+    const snapshots=tx.objectStore('snapshots'), request=snapshots.get(id);
+    request.onsuccess=()=>{
+     const snapshot:Snapshot={id:uid(),date:new Date().toISOString(),project:get.result.project};
+     const kept=[];
+     let size=0;
+     for(const row of [snapshot,...(request.result??[])].slice(0,MAX_REVISIONS)){
+      size+=new Blob([JSON.stringify(row)]).size;
+      if(size>MAX_REVISION_BYTES)break;
+      kept.push(row);
+     }
+     snapshots.put(kept,id);
+    };
+   }
   };
   tx.oncomplete=()=>resolve(expected+1);
-  tx.onabort=()=>reject(conflict?new Conflict():tx.error??new Error('Transação interrompida.'));
+  tx.onabort=()=>reject(failure??(tx.error?.name==='QuotaExceededError'
+  ?new Error('A cota do navegador foi atingida. Exporte um backup JSON e libere espaço.')
+  :tx.error??new Error('Transação interrompida.')));
  });
 }

@@ -1,6 +1,6 @@
 # InfraCanvas
 
-Estúdio local para desenhar infraestrutura, documentar relações e revisar capacidade declarada. Crie um diagrama vazio ou comece com um dos cinco exemplos fictícios. O editor distingue conexões de rede, associações de hospedagem e grupos visuais.
+Estúdio local para desenhar, dimensionar, comparar e documentar infraestrutura. Comece com um diagrama vazio ou com um dos cinco exemplos fictícios. Separe hospedagem, zonas, dependências, comunicação, dados, replicação e backup no modelo.
 
 ## Executar
 
@@ -19,9 +19,11 @@ Abra o endereço apresentado pelo Vite. Use localhost ou HTTPS para acesso às A
 2. Clique em um tipo na biblioteca para adicioná-lo. Também é possível arrastá-lo até o canvas.
 3. Use o inspetor para preencher capacidade e reserva de um servidor. Selecione um serviço e indique hospedagem e demanda planejada.
 4. Crie conexões pelo Inventário ou clique no conector inferior de um componente e depois no destino.
-5. Abra um achado da análise para localizar o componente. Exporte o projeto como JSON, SVG, PNG ou Markdown.
+5. Abra um achado da análise para localizar o componente. Consulte a capacidade por host e informe custos declarados.
+6. Duplique o projeto e abra **Comparar cenários** no seletor para revisar mudanças de componentes, recursos, custos e achados.
+7. Salve uma revisão pelo seletor de projetos. Exporte JSON para backup, SVG ou PNG para o diagrama e Markdown para a documentação.
 
-O inventário permite operar por teclado. Use Shift/Ctrl/Cmd + clique para alternar itens da seleção e arraste a seleção em conjunto. No canvas, setas movem a seleção ou fazem panorâmica, +/− ajustam zoom e 0 enquadra. Ctrl/Cmd+Z desfaz, Ctrl/Cmd+Shift+Z refaz, Ctrl/Cmd+D duplica e Delete remove os componentes selecionados. Movimentos e edições de propriedades entram no histórico, limitado a 50 operações por projeto aberto.
+O inventário permite operar por teclado. Use Shift/Ctrl/Cmd + clique para alternar itens da seleção e arraste a seleção em conjunto. No canvas, setas movem a seleção ou fazem panorâmica, +/− ajustam zoom e 0 enquadra. Ctrl/Cmd+Z desfaz, Ctrl/Cmd+Shift+Z refaz, Ctrl/Cmd+D duplica e Delete remove os componentes selecionados. Escape cancela o gesto em curso. Movimentos e edições de propriedades entram no histórico, limitado a 50 operações por projeto aberto.
 
 ## Verificação
 
@@ -41,7 +43,7 @@ O script E2E executa Chromium via DevTools Protocol e serve o build em loopback,
 env CHROMIUM_BIN=/usr/bin/chromium E2E_SCREENSHOTS=1 npm run test:e2e
 ```
 
-As capturas ficam em `docs/screenshots/`. Defina `SCREENSHOTS_DIR` para gravá-las em outro diretório.
+As [capturas da V2](docs/capturas/) incluem o cenário fictício Horizonte. Defina `SCREENSHOTS_DIR` para escolher o destino.
 
 ## Publicação estática
 
@@ -56,6 +58,15 @@ Execute `npm run build` e use o conteúdo de `dist/` como raiz do site. A base r
 - `src/templates` contém os cinco exemplos fictícios.
 - `src/import-export` serializa os relatórios e rasteriza o PNG sob demanda.
 
-A implementação usa TypeScript e SVG nativo. O registro npm ficou inacessível no ambiente de desenvolvimento e os pacotes Svelte, Svelte Flow e Playwright não estavam em cache. Os ícones SVG são específicos do projeto e os textos usam fontes do sistema. Consulte o [motor de análise](docs/analise.md), as [limitações](docs/limitacoes.md) e as [verificações da entrega](docs/verificacao.md).
+A aplicação usa TypeScript, Vite, SVG nativo, IndexedDB e fontes do sistema. O build tem zero dependências de produção.
+
+- [Modelo arquitetural](docs/modelo.md)
+- [Capacidade e custos](docs/capacidade-custos.md)
+- [Catálogo de regras](docs/analise.md)
+- [Segurança, privacidade e recuperação](docs/seguranca-privacidade.md)
+- [Relatório IC-01](docs/ic-01.md)
+- [Benchmarks V1/V2](docs/benchmarks.md)
+- [Verificação e publicação](docs/verificacao-v2.md)
+- [Checkpoint](docs/IMPLEMENTATION-STATUS.md)
 
 Licença MIT.
