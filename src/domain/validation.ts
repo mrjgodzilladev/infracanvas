@@ -1,4 +1,4 @@
-import {catalog,dimensions,MAX_BYTES,MAX_LINKS,MAX_NODES,emptyResources,project,type Component,type Kind,type Project,type Resources} from './model.ts';
+import {catalog,canHost,relationLabels,dimensions,MAX_BYTES,MAX_LINKS,MAX_NODES,emptyResources,project,type Component,type Cost,type Kind,type Project,type Relation,type Resources} from './model.ts';
 
 function fail(field:string):never {throw new Error('Dados inválidos em '+field+'.');}
 function object(v:unknown, field:string):Record<string,unknown> {
@@ -40,20 +40,33 @@ export function normalizeBind(input:string):string {
  }
  return fail('endereço de bind');
 }
+function parseCost(value:unknown):Cost|null{
+ if(value===null)return null;
+ const cost=object(value,'custo'),currency=str(cost.currency,'moeda',3);
+ if(!/^[A-Z]{3}$/.test(currency))return fail('moeda');
+ const {period,quantity,included,reference,notes}=cost;
+ if(period!==undefined&&period!=='month'&&period!=='year'&&period!=='once')return fail('periodicidade');
+ const minor=num(cost.minor,'custo',0,1e12,true);
+ const units=quantity===undefined?1:num(quantity,'quantidade',1,100,true);
+ if(minor*units>1e12)return fail('custo multiplicado pela quantidade');
+ return {currency,minor,
+  ...(period===undefined?{}:{period}),
+  ...(quantity===undefined?{}:{quantity:units}),
+  ...(included===undefined?{}:{included:bool(included,'custo incluído')}),
+  ...(reference===undefined?{}:{reference:reference===''?'':date(reference)}),
+  ...(notes===undefined?{}:{notes:str(notes,'observações de custo',400)})};
+}
 function node(v:unknown):Component {
  const n=object(v,'componente');
  const kind=str(n.kind,'tipo') as Kind;
  if(!Object.hasOwn(catalog,kind))return fail('tipo');
  const exposure=n.exposure;
  if(exposure!=='unknown'&&exposure!=='public'&&exposure!=='private')return fail('exposição');
- const cost=n.cost===null?null:object(n.cost,'custo');
- const currency=cost?str(cost.currency,'moeda',3):'';
- if(cost&&!/^[A-Z]{3}$/.test(currency))return fail('moeda');
  return {id:id(n.id),kind,name:str(n.name,'nome'),x:num(n.x,'x',-50000,50000),y:num(n.y,'y',-50000,50000),
   detail:str(n.detail,'detalhes',4000),group:str(n.group,'grupo',80),host:n.host===null?null:id(n.host),
   capacity:resources(n.capacity),reserve:resources(n.reserve),planned:resources(n.planned),limits:resources(n.limits),
-  exposure,backup:str(n.backup,'backup',400),critical:bool(n.critical,'criticidade'),
-  cost:cost?{currency,minor:num(cost.minor,'custo',0,1e12,true)}:null,
+  exposure,...(n.zone===undefined?{}:{zone:id(n.zone)}),...(n.administrative===undefined?{}:{administrative:bool(n.administrative,'serviço administrativo')}),backup:str(n.backup,'backup',400),critical:bool(n.critical,'criticidade'),
+  cost:parseCost(n.cost),
   ports:list(n.ports,64,'portas').map(value=>{
    const p=object(value,'porta'), protocol=p.protocol;
    if(protocol!=='tcp'&&protocol!=='udp')return fail('protocolo');
@@ -66,32 +79,49 @@ export function parseProject(value:unknown):Project {
   // Schema 0 stored the same inventory without project settings or OS reserves.
   p={...p,schemaVersion:1,settings:project().settings,nodes:list(p.nodes,MAX_NODES,'componentes').map(n=>({...object(n,'componente'),reserve:emptyResources()}))};
  }
- if(p.schemaVersion!==1)throw new Error('Versão de projeto incompatível.');
+ if(p.schemaVersion!==1&&p.schemaVersion!==2)throw new Error('Versão de projeto incompatível.');
  const settings=object(p.settings,'configurações'), viewport=object(p.viewport,'viewport');
  const nodes=list(p.nodes,MAX_NODES,'componentes').map(node);
  const links=list(p.links,MAX_LINKS,'conexões').map(value=>{
-  const l=object(value,'conexão');return {id:id(l.id),source:id(l.source),target:id(l.target),label:str(l.label,'rótulo')};
+  const l=object(value,'conexão');
+  const relation=l.relation===undefined?undefined:str(l.relation,'relação') as Relation;
+  if(relation&&!Object.hasOwn(relationLabels,relation))return fail('relação');
+  return {id:id(l.id),source:id(l.source),target:id(l.target),label:str(l.label,'rótulo'),
+   ...(relation===undefined?{}:{relation}),...(l.tls===undefined?{}:{tls:bool(l.tls,'TLS')})};
  });
  const index=new Map(nodes.map(n=>[n.id,n]));
  if(index.size!==nodes.length||new Set(links.map(l=>l.id)).size!==links.length)return fail('identificadores duplicados');
  for(const l of links)if(!index.has(l.source)||!index.has(l.target)||l.source===l.target)return fail('referência de conexão');
  for(const n of nodes){
+  if(n.zone&&(n.id===n.zone||index.get(n.zone)?.kind!=='network'))return fail('zona de rede');
   if(n.kind==='server'&&n.host)return fail('hospedagem de servidor físico');
   const seen=new Set([n.id]);
   let host=n.host;
   while(host){
    const parent=index.get(host);
-   if(!parent||seen.has(host)||!['server','container'].includes(parent.kind))return fail('referência de hospedagem');
+   if(!parent||seen.has(host)||!canHost(parent.kind))return fail('referência de hospedagem');
    seen.add(host);host=parent.host;
   }
  }
- return {schemaVersion:1,id:id(p.id),name:str(p.name,'nome'),description:str(p.description,'descrição',4000),
+ return {schemaVersion:2,id:id(p.id),name:str(p.name,'nome'),description:str(p.description,'descrição',4000),
   createdAt:date(p.createdAt),updatedAt:date(p.updatedAt),nodes,links,
-  settings:{margin:num(settings.margin,'margem',0,100),overcommit:num(settings.overcommit,'overcommit',1,20),snap:bool(settings.snap,'grade')},
+  ...(p.archived===undefined?{}:{archived:bool(p.archived,'arquivamento')}),
+  ...(p.lineage===undefined?{}:{lineage:id(p.lineage)}),
+  settings:{margin:num(settings.margin,'margem',0,100),overcommit:num(settings.overcommit,'overcommit',1,20),snap:bool(settings.snap,'grade'),...(settings.grid===undefined?{}:{grid:num(settings.grid,'passo da grade',5,100,true)})},
   viewport:{x:num(viewport.x,'pan x',-250000,250000),y:num(viewport.y,'pan y',-250000,250000),zoom:num(viewport.zoom,'zoom',.01,4)}};
 }
 export async function importProject(file:Blob):Promise<Project> {
  if(file.size>MAX_BYTES)throw new Error('O arquivo excede 2 MB.');
- try{return parseProject(JSON.parse(await file.text()));}
+ try{
+  const parsed:unknown=JSON.parse(await file.text());
+  const validate=(value:unknown,depth:number)=>{
+   if(value===null||typeof value!=='object')return;
+   if(depth>16)return fail('profundidade');
+   const children=Array.isArray(value)?value:Object.values(object(value,'objeto'));
+   for(const child of children)validate(child,depth+1);
+  };
+  validate(parsed,0);
+  return parseProject(parsed);
+ }
  catch(error){if(error instanceof SyntaxError)throw new Error('JSON malformado.');throw error;}
 }

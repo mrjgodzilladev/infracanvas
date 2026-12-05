@@ -1,0 +1,89 @@
+{
+  "chromium": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.107",
+    "revision": "@03768130ff041b65ae5b9ec12e4f1902756ffb44",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.84"
+  },
+  "graphs": [
+    {
+      "nodes": 10,
+      "links": 20,
+      "nav": {
+        "domContentLoaded": 95.59999999962747,
+        "load": 109.69999999925494
+      },
+      "importMs": 9.224684999999965,
+      "exportMs": 106.76325700000007,
+      "persistedBytes": 7762,
+      "jsHeapBytes": 1179749,
+      "dragRoundTripMs": {
+        "samples": 20,
+        "p50": 33.31649799999991,
+        "p95": 33.51765999999998,
+        "max": 33.6503130000001
+      },
+      "frameIntervalMs": {
+        "samples": 42,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "max": 16.799999999999955
+      },
+      "longTasksMs": [],
+      "previewWireMoved": false
+    },
+    {
+      "nodes": 50,
+      "links": 100,
+      "nav": {
+        "domContentLoaded": 67,
+        "load": 80.70000000111759
+      },
+      "importMs": 24.21544800000015,
+      "exportMs": 109.83231100000012,
+      "persistedBytes": 37291,
+      "jsHeapBytes": 2057219,
+      "dragRoundTripMs": {
+        "samples": 20,
+        "p50": 33.34288800000013,
+        "p95": 33.65208699999994,
+        "max": 42.91641600000003
+      },
+      "frameIntervalMs": {
+        "samples": 45,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "max": 16.800000000000182
+      },
+      "longTasksMs": [],
+      "previewWireMoved": false
+    },
+    {
+      "nodes": 200,
+      "links": 400,
+      "nav": {
+        "domContentLoaded": 77.90000000037253,
+        "load": 96
+      },
+      "importMs": 56.253741999999875,
+      "exportMs": 214.1388510000006,
+      "persistedBytes": 148430,
+      "jsHeapBytes": 2343653,
+      "dragRoundTripMs": {
+        "samples": 20,
+        "p50": 33.29450600000018,
+        "p95": 33.52110799999991,
+        "max": 50.01145599999927
+      },
+      "frameIntervalMs": {
+        "samples": 48,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "max": 33.40000000000009
+      },
+      "longTasksMs": [],
+      "previewWireMoved": false
+    }
+  ]
+}

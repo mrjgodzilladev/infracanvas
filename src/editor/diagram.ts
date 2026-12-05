@@ -33,21 +33,27 @@ export function bounds(nodes:Component[],pad=34,top=pad){
  const x=Math.min(...nodes.map(n=>n.x))-pad,y=Math.min(...nodes.map(n=>n.y))-top;
  return {x,y,w:Math.max(...nodes.map(n=>n.x))+WIDTH+pad-x,h:Math.max(...nodes.map(n=>n.y))+HEIGHT+pad-y};
 }
-function endpoints(a:Component,b:Component):[Point,Point]{
+function endpoints(a:Point,b:Point):[Point,Point]{
  const downward=b.y-a.y>=HEIGHT+20, upward=a.y-b.y>=HEIGHT+20;
  if(downward)return [{x:a.x+WIDTH/2,y:a.y+HEIGHT},{x:b.x+WIDTH/2,y:b.y}];
  if(upward)return [{x:a.x+WIDTH/2,y:a.y},{x:b.x+WIDTH/2,y:b.y+HEIGHT}];
  return a.x<b.x?[{x:a.x+WIDTH,y:a.y+HEIGHT/2},{x:b.x,y:b.y+HEIGHT/2}]:[{x:a.x,y:a.y+HEIGHT/2},{x:b.x+WIDTH,y:b.y+HEIGHT/2}];
 }
+export function wireGeometry(a:Point,b:Point){
+ const [s,t]=endpoints(a,b),middle=(s.y+t.y)/2;
+ return {
+  path:s.y===t.y?`M${s.x} ${s.y} H${t.x}`:`M${s.x} ${s.y} C${s.x} ${middle} ${t.x} ${middle} ${t.x} ${t.y}`,
+  x:(s.x+t.x)/2+8,y:middle-5,
+ };
+}
 export function artwork(p:Project,selected=new Set<string>(),exporting=false){
  const index=new Map(p.nodes.map(n=>[n.id,n]));
- const zones=groups(p.nodes).map(g=>`<g class="zone"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="12"/><text x="${g.x+12}" y="${g.y+17}">${escape(g.name.toUpperCase())}</text></g>`).join('');
+ const zones=groups(p.nodes).map(g=>`<g class="zone"${exporting?'':` data-zone="${escape(g.name)}"`}><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="12"/><text x="${g.x+12}" y="${g.y+17}">${escape(g.name.toUpperCase())}</text></g>`).join('');
  const links=p.links.map(l=>{
   const a=index.get(l.source),b=index.get(l.target);
   if(!a||!b)return '';
-  const [s,t]=endpoints(a,b), middle=(s.y+t.y)/2;
-  const d=s.y===t.y?`M${s.x} ${s.y} H${t.x}`:`M${s.x} ${s.y} C${s.x} ${middle} ${t.x} ${middle} ${t.x} ${t.y}`;
-  return `<g class="wire"><path d="${d}" marker-end="url(#arrow)"/>${l.label?`<text x="${(s.x+t.x)/2+8}" y="${middle-5}">${escape(truncate(l.label,30))}</text>`:''}</g>`;
+  const {path,x,y}=wireGeometry(a,b);
+  return `<g class="wire"${exporting?'':` data-wire="${escape(l.id)}"`}><path d="${path}" marker-end="url(#arrow)"/>${l.label?`<text x="${x}" y="${y}">${escape(truncate(l.label,30))}</text>`:''}</g>`;
  }).join('');
  const nodes=p.nodes.map(n=>{
   const [kind,category,symbol]=catalog[n.kind];
